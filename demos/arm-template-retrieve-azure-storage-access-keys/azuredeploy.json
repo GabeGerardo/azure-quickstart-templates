@@ -11,85 +11,58 @@
   "parameters": {
     "storageAccountName": {
       "type": "string",
-      "defaultValue": "[format('storage{0}', uniqueString(resourceGroup().id))]",
-      "metadata": {
-        "description": "Name of the Azure Storage account."
-      }
+      "minLength": 3,
+      "maxLength": 24,
+      "defaultValue": "[toLower(substring(format('st{0}', uniqueString(resourceGroup().id)), 0, 24))]",
+      "metadata": { "description": "Name of the Azure Storage account." }
     },
     "storageAccountSku": {
       "type": "string",
       "defaultValue": "Standard_LRS",
       "allowedValues": [
-        "Standard_LRS",
-        "Standard_GRS",
-        "Standard_RAGRS",
-        "Standard_ZRS",
-        "Premium_LRS",
-        "Premium_ZRS",
-        "Standard_GZRS",
-        "Standard_RAGZRS"
+        "Standard_LRS","Standard_GRS","Standard_RAGRS","Standard_ZRS",
+        "Premium_LRS","Premium_ZRS","Standard_GZRS","Standard_RAGZRS"
       ],
-      "metadata": {
-        "description": "Sku on which to run the Azure Storage account."
-      }
+      "metadata": { "description": "Sku on which to run the Azure Storage account." }
     },
     "storageAccountKind": {
       "type": "string",
       "defaultValue": "StorageV2",
-      "allowedValues": [
-        "Storage",
-        "StorageV2",
-        "BlobStorage",
-        "FileStorage",
-        "BlockBlobStorage"
-      ],
-      "metadata": {
-        "description": "Indicates the type of storage account."
-      }
+      "allowedValues": ["Storage","StorageV2","BlobStorage","FileStorage","BlockBlobStorage"],
+      "metadata": { "description": "Indicates the type of storage account." }
     },
     "storageAccountContainerName": {
       "type": "string",
       "defaultValue": "my-container",
-      "metadata": {
-        "description": "Set the name of the container to create in the Storage account."
-      }
+      "metadata": { "description": "Set the name of the container to create in the Storage account." }
     },
     "storageConnectionName": {
       "type": "string",
       "defaultValue": "[format('storageconnection{0}', uniqueString(resourceGroup().id))]",
-      "metadata": {
-        "description": "Name of the Logic Apps API connection used to connect to the Azure Storage account."
-      }
+      "metadata": { "description": "Name of the Logic Apps API connection used to connect to the Azure Storage account." }
     },
     "logicAppName": {
       "type": "string",
       "defaultValue": "[format('logicapp{0}', uniqueString(resourceGroup().id))]",
-      "metadata": {
-        "description": "Name of the Logic App."
-      }
+      "metadata": { "description": "Name of the Logic App." }
     },
     "logicAppPollingIntervalInMinutes": {
       "type": "int",
       "defaultValue": 30,
-      "metadata": {
-        "description": "The polling interval used to check for items on the Storage account."
-      }
+      "metadata": { "description": "The polling interval used to check for items on the Storage account." }
     },
     "location": {
       "type": "string",
       "defaultValue": "[resourceGroup().location]",
-      "metadata": {
-        "description": "Location where resources reside."
-      }
+      "metadata": { "description": "Location where resources reside." }
     },
     "azureMgmtUri": {
       "type": "string",
       "defaultValue": "",
-      "metadata": {
-        "description": "Azure Management URI"
-      }
+      "metadata": { "description": "Azure Management URI" }
     }
   },
+
   "resources": [
     {
       "type": "Microsoft.Web/connections",
@@ -102,7 +75,7 @@
         },
         "parameterValues": {
           "accountName": "[parameters('storageAccountName')]",
-          "accessKey": "[listkeys(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-01-01').keys[0].value]"
+          "accessKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2019-06-01').keys[0].value]"
         },
         "testLinks": [
           {
@@ -117,12 +90,16 @@
     },
     {
       "type": "Microsoft.Storage/storageAccounts",
-      "apiVersion": "2023-01-01",
+      "apiVersion": "2016-01-01",
       "name": "[parameters('storageAccountName')]",
       "location": "[parameters('location')]",
-      "sku": {
-        "name": "[parameters('storageAccountSku')]"
+      "tags": {
+        "project": "azure-lab",
+        "owner": "Gabriel",
+        "purpose": "ARM test storage account",
+        "environment": "lab"
       },
+      "sku": { "name": "[parameters('storageAccountSku')]" },
       "kind": "[parameters('storageAccountKind')]",
       "properties": {
         "accessTier": "Hot",
@@ -138,13 +115,10 @@
       "location": "[parameters('location')]",
       "properties": {
         "definition": {
-          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-01-01/workflowdefinition.json#",
           "contentVersion": "1.0.0.0",
           "parameters": {
-            "$connections": {
-              "defaultValue": {},
-              "type": "Object"
-            }
+            "$connections": { "defaultValue": {}, "type": "Object" }
           },
           "triggers": {
             "When_a_blob_is_added_or_modified_(properties_only)": {
@@ -158,11 +132,7 @@
               },
               "type": "ApiConnection",
               "inputs": {
-                "host": {
-                  "connection": {
-                    "name": "@parameters('$connections')['azureblob']['connectionId']"
-                  }
-                },
+                "host": { "connection": { "name": "@parameters('$connections')['azureblob']['connectionId']" } },
                 "method": "get",
                 "path": "/datasets/default/triggers/batch/onupdatedfile",
                 "queries": {
@@ -173,9 +143,7 @@
             }
           },
           "actions": {
-            "Process_blobs": {
-              "type": "Scope"
-            }
+            "Process_blobs": { "type": "Scope" }
           }
         },
         "parameters": {
@@ -196,6 +164,7 @@
       ]
     }
   ],
+
   "outputs": {
     "logicAppName": {
       "type": "string",
